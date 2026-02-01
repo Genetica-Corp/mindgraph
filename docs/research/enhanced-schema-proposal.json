@@ -1,0 +1,555 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mindgraph-ontology-v2",
+  "title": "MindGraph Enhanced Ontology Schema",
+  "description": "Enhanced ontology schema aligned with Snowflake ontology patterns for Neo4j MCP memory",
+
+  "ontology": {
+    "name": "mindgraph_core",
+    "version": "2.0.0",
+    "description": "MindGraph Knowledge Graph Ontology with inheritance, inference, and temporal support",
+    "created_at": "2026-02-01",
+    "is_active": true
+  },
+
+  "classes": {
+    "Entity": {
+      "parent": null,
+      "is_abstract": true,
+      "description": "Base class for all entities in the knowledge graph",
+      "properties": {
+        "name": {
+          "type": "string",
+          "required": true,
+          "indexed": true,
+          "description": "Primary identifier name"
+        },
+        "description": {
+          "type": "string",
+          "required": false,
+          "description": "Detailed description of the entity"
+        },
+        "created_at": {
+          "type": "datetime",
+          "required": false,
+          "description": "When the entity was first recorded"
+        },
+        "source_url": {
+          "type": "string",
+          "required": false,
+          "description": "Original source URL if extracted from web"
+        }
+      }
+    },
+
+    "Person": {
+      "parent": "Entity",
+      "is_abstract": false,
+      "description": "A human individual",
+      "properties": {
+        "birth_year": {
+          "type": "integer",
+          "required": false,
+          "description": "Year of birth"
+        },
+        "death_year": {
+          "type": "integer",
+          "required": false,
+          "description": "Year of death, if applicable"
+        },
+        "nationality": {
+          "type": "string",
+          "required": false,
+          "description": "Country of citizenship"
+        },
+        "expertise_areas": {
+          "type": "array",
+          "items": "string",
+          "required": false,
+          "description": "Areas of expertise"
+        }
+      }
+    },
+
+    "Organization": {
+      "parent": "Entity",
+      "is_abstract": false,
+      "description": "A company, institution, or collective body",
+      "properties": {
+        "founded_year": {
+          "type": "integer",
+          "required": false,
+          "description": "Year the organization was founded"
+        },
+        "headquarters": {
+          "type": "string",
+          "required": false,
+          "description": "Location of headquarters"
+        },
+        "industry": {
+          "type": "string",
+          "required": false,
+          "description": "Primary industry or sector"
+        },
+        "employee_count": {
+          "type": "integer",
+          "required": false,
+          "description": "Approximate number of employees"
+        }
+      }
+    },
+
+    "Technology": {
+      "parent": "Entity",
+      "is_abstract": false,
+      "description": "A technology, tool, or technical capability",
+      "properties": {
+        "category": {
+          "type": "string",
+          "required": false,
+          "description": "Technology category (software, hardware, framework, etc.)"
+        },
+        "release_year": {
+          "type": "integer",
+          "required": false,
+          "description": "Year first released or discovered"
+        },
+        "license": {
+          "type": "string",
+          "required": false,
+          "description": "License type if applicable"
+        }
+      }
+    },
+
+    "Concept": {
+      "parent": "Entity",
+      "is_abstract": false,
+      "description": "An abstract idea, theory, or domain",
+      "properties": {
+        "domain": {
+          "type": "string",
+          "required": false,
+          "description": "Knowledge domain (science, philosophy, business, etc.)"
+        }
+      }
+    },
+
+    "Event": {
+      "parent": "Entity",
+      "is_abstract": false,
+      "description": "A notable occurrence or happening",
+      "properties": {
+        "event_date": {
+          "type": "date",
+          "required": false,
+          "description": "Date of the event"
+        },
+        "location": {
+          "type": "string",
+          "required": false,
+          "description": "Location where event occurred"
+        },
+        "event_type": {
+          "type": "string",
+          "required": false,
+          "description": "Type of event (conference, launch, acquisition, etc.)"
+        }
+      }
+    },
+
+    "Product": {
+      "parent": "Entity",
+      "is_abstract": false,
+      "description": "A commercial product or service",
+      "properties": {
+        "launch_date": {
+          "type": "date",
+          "required": false,
+          "description": "Date product was launched"
+        },
+        "price": {
+          "type": "number",
+          "required": false,
+          "description": "Price if applicable"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "discontinued", "beta", "announced"],
+          "required": false,
+          "description": "Current product status"
+        }
+      }
+    },
+
+    "Market": {
+      "parent": "Entity",
+      "is_abstract": false,
+      "description": "A market segment or industry vertical",
+      "properties": {
+        "market_size": {
+          "type": "string",
+          "required": false,
+          "description": "Estimated market size"
+        },
+        "growth_rate": {
+          "type": "string",
+          "required": false,
+          "description": "Annual growth rate"
+        }
+      }
+    },
+
+    "Location": {
+      "parent": "Entity",
+      "is_abstract": false,
+      "description": "A geographical location",
+      "properties": {
+        "country": {
+          "type": "string",
+          "required": false,
+          "description": "Country"
+        },
+        "region": {
+          "type": "string",
+          "required": false,
+          "description": "Region or state"
+        },
+        "coordinates": {
+          "type": "object",
+          "properties": {
+            "latitude": {"type": "number"},
+            "longitude": {"type": "number"}
+          },
+          "required": false,
+          "description": "Geographic coordinates"
+        }
+      }
+    }
+  },
+
+  "relations": {
+    "Works_for": {
+      "domain": ["Person"],
+      "range": ["Organization"],
+      "cardinality": "many-to-many",
+      "inverse": "Employs",
+      "is_hierarchical": false,
+      "description": "Employment or affiliation relationship",
+      "properties": {
+        "role": {
+          "type": "string",
+          "description": "Job title or role"
+        },
+        "start_date": {
+          "type": "date",
+          "description": "When the relationship started"
+        },
+        "end_date": {
+          "type": "date",
+          "description": "When the relationship ended (null if current)"
+        }
+      },
+      "temporal": true
+    },
+
+    "Employs": {
+      "domain": ["Organization"],
+      "range": ["Person"],
+      "cardinality": "one-to-many",
+      "inverse": "Works_for",
+      "is_hierarchical": false,
+      "description": "Inverse of Works_for"
+    },
+
+    "Founded_by": {
+      "domain": ["Organization"],
+      "range": ["Person"],
+      "cardinality": "many-to-many",
+      "inverse": "Founded",
+      "is_hierarchical": false,
+      "description": "Organization was founded by person"
+    },
+
+    "Founded": {
+      "domain": ["Person"],
+      "range": ["Organization"],
+      "cardinality": "many-to-many",
+      "inverse": "Founded_by",
+      "description": "Person founded the organization"
+    },
+
+    "Invented": {
+      "domain": ["Person"],
+      "range": ["Technology", "Concept"],
+      "cardinality": "many-to-many",
+      "inverse": "Invented_by",
+      "description": "Person invented or discovered something"
+    },
+
+    "Invented_by": {
+      "domain": ["Technology", "Concept"],
+      "range": ["Person"],
+      "cardinality": "many-to-many",
+      "inverse": "Invented",
+      "description": "Thing was invented by person"
+    },
+
+    "Uses": {
+      "domain": ["Organization", "Person", "Product"],
+      "range": ["Technology"],
+      "cardinality": "many-to-many",
+      "inverse": "Used_by",
+      "description": "Entity uses a technology"
+    },
+
+    "Used_by": {
+      "domain": ["Technology"],
+      "range": ["Organization", "Person", "Product"],
+      "cardinality": "one-to-many",
+      "inverse": "Uses",
+      "description": "Technology is used by entities"
+    },
+
+    "Produces": {
+      "domain": ["Organization"],
+      "range": ["Product", "Technology"],
+      "cardinality": "one-to-many",
+      "inverse": "Produced_by",
+      "description": "Organization produces products"
+    },
+
+    "Produced_by": {
+      "domain": ["Product", "Technology"],
+      "range": ["Organization"],
+      "cardinality": "many-to-one",
+      "inverse": "Produces",
+      "description": "Product is produced by organization"
+    },
+
+    "Invests_in": {
+      "domain": ["Organization", "Person"],
+      "range": ["Organization", "Technology", "Market"],
+      "cardinality": "many-to-many",
+      "inverse": "Funded_by",
+      "description": "Investment relationship",
+      "properties": {
+        "amount": {"type": "number", "description": "Investment amount"},
+        "round": {"type": "string", "description": "Funding round (Seed, Series A, etc.)"},
+        "date": {"type": "date", "description": "Investment date"}
+      }
+    },
+
+    "Funded_by": {
+      "domain": ["Organization", "Technology", "Market"],
+      "range": ["Organization", "Person"],
+      "cardinality": "many-to-many",
+      "inverse": "Invests_in",
+      "description": "Received funding from"
+    },
+
+    "Competes_with": {
+      "domain": ["Organization", "Product"],
+      "range": ["Organization", "Product"],
+      "cardinality": "many-to-many",
+      "inverse": "Competes_with",
+      "is_symmetric": true,
+      "description": "Competitive relationship"
+    },
+
+    "Partners_with": {
+      "domain": ["Organization"],
+      "range": ["Organization"],
+      "cardinality": "many-to-many",
+      "inverse": "Partners_with",
+      "is_symmetric": true,
+      "description": "Partnership or collaboration"
+    },
+
+    "Subsidiary_of": {
+      "domain": ["Organization"],
+      "range": ["Organization"],
+      "cardinality": "many-to-one",
+      "inverse": "Has_subsidiary",
+      "is_hierarchical": true,
+      "description": "Organization is subsidiary of parent"
+    },
+
+    "Has_subsidiary": {
+      "domain": ["Organization"],
+      "range": ["Organization"],
+      "cardinality": "one-to-many",
+      "inverse": "Subsidiary_of",
+      "is_hierarchical": true,
+      "description": "Organization has subsidiaries"
+    },
+
+    "Located_in": {
+      "domain": ["Person", "Organization", "Event"],
+      "range": ["Location"],
+      "cardinality": "many-to-one",
+      "inverse": "Location_of",
+      "description": "Entity is located at location"
+    },
+
+    "Location_of": {
+      "domain": ["Location"],
+      "range": ["Person", "Organization", "Event"],
+      "cardinality": "one-to-many",
+      "inverse": "Located_in",
+      "description": "Location contains entities"
+    },
+
+    "Related_to": {
+      "domain": ["Entity"],
+      "range": ["Entity"],
+      "cardinality": "many-to-many",
+      "inverse": "Related_to",
+      "is_symmetric": true,
+      "description": "General relationship between entities"
+    },
+
+    "Part_of": {
+      "domain": ["Entity"],
+      "range": ["Entity"],
+      "cardinality": "many-to-one",
+      "inverse": "Contains",
+      "is_hierarchical": true,
+      "description": "Entity is part of another entity"
+    },
+
+    "Contains": {
+      "domain": ["Entity"],
+      "range": ["Entity"],
+      "cardinality": "one-to-many",
+      "inverse": "Part_of",
+      "is_hierarchical": true,
+      "description": "Entity contains other entities"
+    },
+
+    "Participated_in": {
+      "domain": ["Person", "Organization"],
+      "range": ["Event"],
+      "cardinality": "many-to-many",
+      "inverse": "Had_participant",
+      "description": "Entity participated in event"
+    },
+
+    "Had_participant": {
+      "domain": ["Event"],
+      "range": ["Person", "Organization"],
+      "cardinality": "one-to-many",
+      "inverse": "Participated_in",
+      "description": "Event had participants"
+    },
+
+    "Targets_market": {
+      "domain": ["Product", "Organization"],
+      "range": ["Market"],
+      "cardinality": "many-to-many",
+      "inverse": "Targeted_by",
+      "description": "Product/org targets market segment"
+    },
+
+    "Targeted_by": {
+      "domain": ["Market"],
+      "range": ["Product", "Organization"],
+      "cardinality": "one-to-many",
+      "inverse": "Targets_market",
+      "description": "Market is targeted by products/orgs"
+    },
+
+    "Expert_in": {
+      "domain": ["Person"],
+      "range": ["Concept", "Technology"],
+      "cardinality": "many-to-many",
+      "inverse": "Has_expert",
+      "description": "Person has expertise in area"
+    },
+
+    "Has_expert": {
+      "domain": ["Concept", "Technology"],
+      "range": ["Person"],
+      "cardinality": "one-to-many",
+      "inverse": "Expert_in",
+      "description": "Area has experts"
+    }
+  },
+
+  "inference_rules": [
+    {
+      "rule_id": "transitive_subsidiary",
+      "kind": "TRANSITIVE",
+      "target_rel": "Subsidiary_of_transitive",
+      "source_rel": "Subsidiary_of",
+      "max_depth": 5,
+      "description": "If A subsidiary-of B and B subsidiary-of C, then A subsidiary-of-transitively C",
+      "is_enabled": true
+    },
+    {
+      "rule_id": "transitive_part_of",
+      "kind": "TRANSITIVE",
+      "target_rel": "Part_of_transitive",
+      "source_rel": "Part_of",
+      "max_depth": 5,
+      "description": "Transitive closure for Part_of relationships",
+      "is_enabled": true
+    },
+    {
+      "rule_id": "inverse_works_for",
+      "kind": "INVERSE",
+      "target_rel": "Employs",
+      "inverse_of": "Works_for",
+      "description": "Auto-generate Employs from Works_for",
+      "is_enabled": true
+    },
+    {
+      "rule_id": "inverse_invests_in",
+      "kind": "INVERSE",
+      "target_rel": "Funded_by",
+      "inverse_of": "Invests_in",
+      "description": "Auto-generate Funded_by from Invests_in",
+      "is_enabled": true
+    },
+    {
+      "rule_id": "chain_works_for_subsidiary",
+      "kind": "PROPERTY_CHAIN",
+      "target_rel": "Works_for_parent",
+      "source_rels": ["Works_for", "Subsidiary_of"],
+      "description": "If Person works-for Org and Org subsidiary-of Parent, then Person works-for-parent Parent",
+      "is_enabled": false
+    }
+  ],
+
+  "constraints": [
+    {
+      "constraint_id": "person_single_primary_employer",
+      "kind": "CARDINALITY",
+      "target_rel": "Works_for",
+      "max_count": 1,
+      "scope": "CURRENT_TEMPORAL",
+      "description": "Person can only have one current primary employer",
+      "is_enabled": false
+    },
+    {
+      "constraint_id": "organization_must_have_founder",
+      "kind": "REFERENTIAL",
+      "target_class": "Organization",
+      "required_rel": "Founded_by",
+      "min_count": 0,
+      "description": "Organizations should ideally have founders recorded",
+      "is_enabled": false
+    }
+  ],
+
+  "interfaces": {
+    "Temporal": {
+      "description": "Interface for entities/relationships with time bounds",
+      "properties": ["effective_start", "effective_end"]
+    },
+    "Versioned": {
+      "description": "Interface for versioned entities",
+      "properties": ["version", "previous_version_id"]
+    }
+  }
+}
